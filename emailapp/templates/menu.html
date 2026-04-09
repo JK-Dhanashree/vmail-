@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>VMail — Menu</title>
+  <script src="https://code.responsivevoice.org/responsivevoice.js"></script>
+  {% load static %}
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:      #0d1117;
+      --surface: #161b22;
+      --card:    #1f2937;
+      --accent:  #6366f1;
+      --accent2: #8b5cf6;
+      --green:   #10b981;
+      --text:    #e5e7eb;
+      --muted:   #9ca3af;
+      --border:  rgba(255,255,255,0.08);
+    }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background-image: url('{% static "image/p2.png" %}');
+      background-size: cover;
+      background-position: center;
+      background-attachment: fixed;
+    }
+
+    /* Dark overlay on bg image */
+    body::before {
+      content: '';
+      position: fixed; inset: 0;
+      background: rgba(13,17,23,.82);
+      z-index: 0;
+    }
+
+    .wrapper {
+      position: relative; z-index: 1;
+      text-align: center;
+    }
+
+    .logo {
+      font-size: 2.8rem; font-weight: 800;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      margin-bottom: 6px;
+    }
+    .tagline {
+      color: var(--muted); font-size: 1rem; margin-bottom: 36px;
+    }
+
+    /* Voice status banner */
+    .status-banner {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 8px 20px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 30px;
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 40px;
+    }
+    .status-banner .dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--green);
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.3} }
+
+    /* Menu grid */
+    .menu-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+      max-width: 720px;
+      width: 100%;
+    }
+
+    .menu-card {
+      background: var(--surface);
+      border: 2px solid var(--border);
+      border-radius: 20px;
+      padding: 28px 16px;
+      cursor: pointer;
+      transition: all .25s;
+      text-align: center;
+      text-decoration: none;
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      position: relative;
+      overflow: hidden;
+    }
+    .menu-card::before {
+      content: '';
+      position: absolute; inset: 0;
+      background: linear-gradient(135deg, rgba(99,102,241,.12), rgba(139,92,246,.06));
+      opacity: 0; transition: opacity .25s;
+    }
+    .menu-card:hover {
+      border-color: var(--accent);
+      transform: translateY(-4px);
+      box-shadow: 0 8px 32px rgba(99,102,241,.3);
+    }
+    .menu-card:hover::before { opacity: 1; }
+
+    .menu-card.chatbot-card {
+      border-color: rgba(99,102,241,.4);
+      background: linear-gradient(135deg, rgba(99,102,241,.1), rgba(139,92,246,.06));
+    }
+    .menu-card.chatbot-card .badge {
+      position: absolute; top: 10px; right: 10px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      color: white; font-size: 0.65rem; font-weight: 700;
+      padding: 2px 8px; border-radius: 30px;
+      letter-spacing: .05em; text-transform: uppercase;
+    }
+
+    .menu-icon { font-size: 2.4rem; }
+    .menu-label { font-size: 1rem; font-weight: 700; }
+    .menu-desc  { font-size: 0.76rem; color: var(--muted); }
+
+    /* Voice transcript */
+    #transcript {
+      margin-top: 28px;
+      padding: 10px 20px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      font-size: 0.9rem;
+      color: var(--muted);
+      min-width: 280px;
+    }
+    #transcript span { color: var(--accent); font-weight: 600; }
+
+    @media (max-width: 600px) {
+      .menu-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+<div class="wrapper">
+  <h1 class="logo">✉️ VMail</h1>
+  <p class="tagline">Your AI-powered email assistant</p>
+
+  <div class="status-banner">
+    <div class="dot"></div>
+    <span id="voiceStatus">Listening for your command…</span>
+  </div>
+
+  <div class="menu-grid">
+    <a href="/compose/" class="menu-card" onclick="speak_nav('Opening compose page.')">
+      <div class="menu-icon">✍️</div>
+      <div class="menu-label">Compose</div>
+      <div class="menu-desc">Write a new email</div>
+    </a>
+
+    <a href="/inbox/" class="menu-card" onclick="speak_nav('Opening inbox.')">
+      <div class="menu-icon">📥</div>
+      <div class="menu-label">Inbox</div>
+      <div class="menu-desc">Read recent emails</div>
+    </a>
+
+    <a href="/sent/" class="menu-card" onclick="speak_nav('Opening sent emails.')">
+      <div class="menu-icon">📤</div>
+      <div class="menu-label">Sent</div>
+      <div class="menu-desc">View sent messages</div>
+    </a>
+
+    <a href="/trash/" class="menu-card" onclick="speak_nav('Opening trash.')">
+      <div class="menu-icon">🗑️</div>
+      <div class="menu-label">Trash</div>
+      <div class="menu-desc">Deleted emails</div>
+    </a>
+
+    <!-- ★ NEW CHATBOT CARD ★ -->
+    <a href="/chatbot/" class="menu-card chatbot-card" onclick="speak_nav('Opening AI chatbot.')">
+      <div class="badge">✨ New</div>
+      <div class="menu-icon">🤖</div>
+      <div class="menu-label">AI Chatbot</div>
+      <div class="menu-desc">Summarise &amp; compose with AI</div>
+    </a>
+  </div>
+
+  <div id="transcript">Say: <span>compose</span>, <span>inbox</span>, <span>sent</span>, <span>trash</span>, or <span>chatbot</span></div>
+</div>
+
+<script>
+  function speak_nav(msg) {
+    if (typeof responsiveVoice !== 'undefined') {
+      responsiveVoice.speak(msg, 'UK English Female');
+    }
+  }
+
+  function startVoiceMenu() {
+    const status = document.getElementById('voiceStatus');
+
+    if (typeof responsiveVoice !== 'undefined') {
+      responsiveVoice.speak(
+        "What would you like to do? Say compose, inbox, sent, trash, or chatbot.",
+        "UK English Female",
+        { onend: recogniseCommand }
+      );
+    } else {
+      recogniseCommand();
+    }
+
+    function recogniseCommand() {
+      if (!('webkitSpeechRecognition' in window || 'SpeechRecognition' in window)) return;
+      const rec = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+      rec.lang = 'en-US';
+      rec.start();
+      status.textContent = '🎙️ Listening…';
+
+      rec.onresult = e => {
+        const cmd = e.results[0][0].transcript.trim().toLowerCase();
+        document.getElementById('transcript').innerHTML = `You said: <span>${cmd}</span>`;
+        status.textContent = `Heard: "${cmd}"`;
+
+        const routes = {
+          compose:  '/compose/',
+          inbox:    '/inbox/',
+          sent:     '/sent/',
+          trash:    '/trash/',
+          chatbot:  '/chatbot/',
+          'chat bot': '/chatbot/',
+          'a.i':    '/chatbot/',
+          assistant:'/chatbot/',
+        };
+
+        const match = Object.keys(routes).find(k => cmd.includes(k));
+        if (match) {
+          const dest = routes[match];
+          const labels = { '/compose/': 'Opening compose.', '/inbox/': 'Opening inbox.',
+            '/sent/': 'Opening sent emails.', '/trash/': 'Opening trash.',
+            '/chatbot/': 'Opening AI chatbot.' };
+          if (typeof responsiveVoice !== 'undefined') {
+            responsiveVoice.speak(labels[dest] || 'Navigating.', 'UK English Female', {
+              onend: () => window.location.href = dest
+            });
+          } else {
+            window.location.href = dest;
+          }
+        } else {
+          speak_nav("I didn't understand. Please say compose, inbox, sent, trash, or chatbot.");
+          setTimeout(recogniseCommand, 3000);
+        }
+      };
+
+      rec.onerror = () => {
+        status.textContent = '🎙️ Tap a card to navigate';
+      };
+    }
+  }
+
+  window.onload = startVoiceMenu;
+</script>
+</body>
+</html>

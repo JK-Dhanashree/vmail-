@@ -1,0 +1,255 @@
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sent Emails</title>
+    <script src="https://code.responsivevoice.org/responsivevoice.js"></script>
+    <script src="{% static 'js/inbox.js' %}" defer></script>  
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            text-align: center;
+            background: url('{% static "image/p2.png" %}') no-repeat center center fixed;
+            background-size: cover;
+            color: white;
+            padding: 50px;
+        }
+
+        h1 {
+            font-size: 32px;
+            text-shadow: 2px 2px 5px rgba(39, 31, 31, 0.5);
+            color: black;
+        }
+
+        .email {
+            cursor: pointer;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            padding: 15px;
+            margin: 10px auto;
+            max-width: 600px;
+            background: rgba(29, 27, 27, 0.5); /* Blue tint for sent emails */
+            border-radius: 8px;
+            box-shadow: 0px 4px 8px rgba(0, 0, 0, 0.3);
+            transition: transform 0.2s ease-in-out;
+        }
+
+        .email:hover {
+            transform: scale(1.05);
+            background: rgba(0, 0, 0, 0.7);
+        }
+
+        strong {
+            color: #e9d897; /* Light blue color for contrast */
+        }
+    </style>
+</head>
+<body>
+
+    <h1>📤 Sent Emails</h1>
+
+    {% if emails %}
+        {% for email in emails %}
+        <div class="email">
+            <p><strong>To:</strong> {{ email.to }}</p>
+            <p><strong>Subject:</strong> {{ email.subject }}</p>
+            <p><strong>Snippet:</strong> {{ email.snippet }}</p>
+        </div>
+        {% endfor %}
+    {% else %}
+        <p>No sent emails found.</p>
+    {% endif %}
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            let emails = document.querySelectorAll(".email");
+
+            emails.forEach((email, index) => {
+                email.addEventListener("click", function () {
+                    let recipient = email.querySelector("p:nth-child(1)").innerText;
+                    let subject = email.querySelector("p:nth-child(2)").innerText;
+                    let snippet = email.querySelector("p:nth-child(3)").innerText;
+
+                    // Read the email when clicked
+                    responsiveVoice.speak(
+                        `Email ${index + 1}. ${recipient}. ${subject}. ${snippet}.`,
+                        "UK English Female"
+                    );
+                });
+            });
+        });
+    </script>
+
+</body>
+</html>
+
+
+
+
+
+
+
+<!-- {% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sent Emails</title>
+    <script src="https://code.responsivevoice.org/responsivevoice.js"></script> 
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            text-align: center;
+            background: url('{% static "image/p2.png" %}') no-repeat center center fixed;
+            background-size: cover;
+            color: white;
+            padding: 50px;
+        }
+
+        .container {
+            background: rgba(73, 65, 65, 0.7);
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0px 4px 10px rgba(0, 0, 0, 0.5);
+            display: inline-block;
+            width: 80%;
+            max-width: 700px;
+            text-align: left;
+            color: white;
+        }
+
+        h2 {
+            text-align: center;
+            font-size: 28px;
+            color: #f8e473;
+            text-shadow: 2px 2px 5px rgba(39, 31, 31, 0.5);
+        }
+
+        ul {
+            padding: 0;
+        }
+
+        .email {
+            cursor: pointer;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            padding: 15px;
+            margin: 10px auto;
+            max-width: 550px;
+            background: rgba(53, 47, 47, 0.5);
+            border-radius: 8px;
+            box-shadow: 0px 4px 8px rgba(0, 0, 0, 0.3);
+            transition: transform 0.2s ease-in-out;
+            list-style: none;
+        }
+
+        .email:hover {
+            transform: scale(1.05);
+            background: rgba(0, 0, 0, 0.7);
+        }
+
+        strong {
+            color: #e9d897;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h2>📤 Sent Emails</h2>
+
+        {% if emails %}
+            <ul>
+                {% for email in emails %}
+                    <li class="email">
+                        <p><strong>To:</strong> {{ email.to }}</p>
+                        <p><strong>Subject:</strong> {{ email.subject }}</p>
+                        <p><strong>Snippet:</strong> {{ email.snippet }}</p>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p>No sent emails found.</p>
+        {% endif %}
+    </div>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            let emails = document.querySelectorAll(".email");
+
+            emails.forEach((email, index) => {
+                email.addEventListener("click", function () {
+                    let recipient = email.querySelector("p:nth-child(1)").innerText;
+                    let subject = email.querySelector("p:nth-child(2)").innerText;
+                    let snippet = email.querySelector("p:nth-child(3)").innerText;
+
+                    responsiveVoice.speak(
+                        `Email ${index + 1}. ${recipient}. ${subject}. ${snippet}.`,
+                        "UK English Female"
+                    );
+                });
+            });
+        });
+    </script>
+
+</body>
+</html> -->
+
+
+
+
+
+
+
+
+<!-- 
+  <!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sent Emails</title>
+    <script src="https://code.responsivevoice.org/responsivevoice.js"></script>
+</head>
+<body>
+    <h2>     📤 Sent Emails</h2>
+
+    {% if emails %}
+        <ul style="list-style-type: none;">
+            {% for email in emails %}
+                <li class="email" style="cursor: pointer; border: 1px solid #ddd; padding: 10px; margin-bottom: 10px;
+                margin-left: 1px;">
+                    <p><strong>To:</strong> {{ email.to }}</p>
+                    <p><strong>Subject:</strong> {{ email.subject }}</p>
+                    <p><strong>Snippet:</strong> {{ email.snippet }}</p>
+                </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <p>No sent emails found.</p>
+    {% endif %}
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            let emails = document.querySelectorAll(".email");
+
+            emails.forEach((email, index) => {
+                email.addEventListener("click", function () {
+                    let recipient = email.querySelector("p:nth-child(1)").innerText;
+                    let subject = email.querySelector("p:nth-child(2)").innerText;
+                    let snippet = email.querySelector("p:nth-child(3)").innerText;
+
+                 
+                    responsiveVoice.speak(
+                        `Email ${index + 1}. ${recipient}. ${subject}. ${snippet}.`,
+                        "UK English Female"
+                    );
+                });
+            });
+        });
+    </script>
+</body>
+</html> -->

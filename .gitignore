@@ -1,0 +1,61 @@
+# 🔐 Sensitive files (VERY IMPORTANT)
+credentials.json
+token.json
+token.pickle
+
+# 🗄️ Database
+db.sqlite3
+
+# 🐍 Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+
+# 🧪 Virtual Environment
+venv/
+env/
+python/
+
+# 📦 Distribution / packaging
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# 🧾 Logs
+*.log
+
+# 📁 Media / generated files
+*.mp3
+media/
+
+# 🔧 Django stuff
+*.pot
+*.pyc
+local_settings.py
+
+# 🔒 Environment variables
+.env
+
+# 🧠 VS Code / IDE
+.vscode/
+.idea/
+
+# 🪟 OS files
+.DS_Store
+Thumbs.db
+
+# 📦 Zip files
+*.zip
+*.rar

@@ -1,0 +1,134 @@
+
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VMail - Voice Login</title>
+    <script src="https://code.responsivevoice.org/responsivevoice.js"></script>
+    {% load static %}
+    <style>
+      /* body {
+            font-family: Arial, sans-serif;
+            text-align: center;
+            background: #f4f4f4;
+            
+            padding: 50px;
+        } */
+
+        body {
+        font-family: Arial, sans-serif;
+    text-align: center;
+    background: url('{% static "image/p2.png" %}') no-repeat center center fixed;
+    background-size: cover;
+    padding: 50px;
+    /* color: white; */
+}
+        h2 {
+            color: #333;
+            font-size: 28px;
+        }
+        #status {
+            font-size: 20px;
+            color: #555;
+            margin: 20px 0;
+        }
+        .speech-box {
+            display: inline-block;
+            padding: 15px;
+            border-radius: 10px;
+            background: #fff;
+            box-shadow: 0px 4px 8px rgba(0, 0, 0, 0.2);
+            font-size: 22px;
+            font-weight: bold;
+            min-width: 280px;
+            text-align: center;
+        }
+        .listening {
+            border: 3px solid #ff4d4d;
+            animation: pulse 1.5s infinite;
+        }
+        @keyframes pulse {
+            0% { box-shadow: 0 0 10px #ff4d4d; }
+            50% { box-shadow: 0 0 20px #ff1a1a; }
+            100% { box-shadow: 0 0 10px #ff4d4d; }
+        }
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+    <h2>Welcome to VMail</h2>
+    <p id="status">Say your email ID to login</p>
+    <div id="speech-box" class="speech-box">Listening...</div>
+
+    <script>
+        function startLogin() {
+            responsiveVoice.speak("Welcome to VMail. Say your email ID to login.", "UK English Female", {
+                onend: function () {
+                    recognizeSpeech("email");
+                }
+            });
+        }
+
+        function fixEmail(email) {
+            email = email.replace(/\s+/g, "").toLowerCase();
+            email = email.replace(/atgmail\.com|at gmail\.com|atgamil\.com|at gamil\.com|atgmai\.com/, "@gmail.com");
+            if (!email.includes("@gmail.com")) {
+                email += "@gmail.com";
+            }
+            console.log("📩 Fixed email:", email);
+            return email;
+        }
+
+        function recognizeSpeech(field) {
+            let recognition = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+            recognition.lang = "en-US";
+            recognition.start();
+
+            document.getElementById("speech-box").classList.add("listening");
+
+            recognition.onresult = function (event) {
+                let transcript = event.results[0][0].transcript.trim();
+                document.getElementById("speech-box").innerText = transcript;
+
+                if (field === "email") {
+                    let fixedEmail = fixEmail(transcript);
+                    document.getElementById("status").innerText = `Email detected: ${fixedEmail}`;
+
+                    if (fixedEmail === "dhanashreejk@gmail.com") {
+                        responsiveVoice.speak("Email recognized. Now say your password.", "UK English Female", {
+                            onend: function () {
+                                recognizeSpeech("password");
+                            }
+                        });
+                    } else {
+                        responsiveVoice.speak("Email not recognized. Try again.");
+                        startLogin();
+                    }
+                } else if (field === "password") {
+                    responsiveVoice.speak("Logged in successfully. Redirecting to menu.", "UK English Female", {
+                        onend: function () {
+                            window.location.href = '/menu/';
+                        }
+                    });
+                }
+            };
+
+            recognition.onerror = function () {
+                responsiveVoice.speak("I didn't catch that. Please try again.");
+                startLogin();
+            };
+
+            recognition.onspeechend = function () {
+                document.getElementById("speech-box").classList.remove("listening");
+            };
+        }
+
+        window.onload = startLogin;
+    </script>
+</body>
+</html> 

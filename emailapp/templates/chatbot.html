@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>VMail — Voice AI Assistant</title>
+  <script src="https://code.responsivevoice.org/responsivevoice.js"></script>
+  {% load static %}
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg:      #0d1117;
+      --surface: #161b22;
+      --card:    #1c2431;
+      --accent:  #6366f1;
+      --accent2: #8b5cf6;
+      --green:   #10b981;
+      --red:     #ef4444;
+      --amber:   #f59e0b;
+      --text:    #e5e7eb;
+      --muted:   #9ca3af;
+      --border:  rgba(255,255,255,0.08);
+      --glow:    0 0 30px rgba(99,102,241,.4);
+    }
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg); color: var(--text);
+      min-height: 100vh; display: flex; flex-direction: column;
+    }
+    nav {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 24px; background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-brand {
+      font-size: 1.3rem; font-weight: 800;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .nav-back { color: var(--muted); text-decoration: none; font-size: .9rem; transition: color .2s; }
+    .nav-back:hover { color: var(--accent); }
+
+    .page { display: flex; flex: 1; padding: 24px; gap: 20px; max-width: 1000px; margin: 0 auto; width: 100%; }
+
+    /* ── Orb ── */
+    .voice-center { display: flex; flex-direction: column; align-items: center; gap: 16px; padding-top: 8px; }
+    .orb-wrap { position: relative; width: 160px; height: 160px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+    .orb {
+      width: 140px; height: 140px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      display: flex; align-items: center; justify-content: center;
+      font-size: 3.2rem; box-shadow: var(--glow);
+      transition: transform .2s; user-select: none;
+    }
+    .orb:hover { transform: scale(1.06); }
+    .orb.listen { animation: orbPulse 1s infinite; }
+    .orb.speak  { animation: orbGlow 1.2s infinite; }
+    .orb.loading{ animation: orbSpin 1.5s linear infinite; }
+    @keyframes orbPulse {
+      0%,100% { box-shadow: 0 0 30px rgba(99,102,241,.4); transform: scale(1); }
+      50%     { box-shadow: 0 0 70px rgba(99,102,241,.9); transform: scale(1.1); }
+    }
+    @keyframes orbGlow {
+      0%,100% { box-shadow: 0 0 30px rgba(16,185,129,.4); }
+      50%     { box-shadow: 0 0 60px rgba(16,185,129,.9); }
+    }
+    @keyframes orbSpin {
+      from { box-shadow: 0 0 30px rgba(245,158,11,.4); }
+      to   { box-shadow: 0 0 60px rgba(245,158,11,.9); }
+    }
+    .orb-label { font-size: .95rem; color: var(--muted); font-weight: 600; letter-spacing: .06em; text-transform: uppercase; text-align: center; }
+
+    /* ── Status ── */
+    #statusText {
+      font-size: 1.15rem; color: var(--text); text-align: center;
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 16px; padding: 18px 24px;
+      max-width: 500px; line-height: 1.7; min-height: 80px;
+    }
+    #statusText.error   { border-color: var(--red);   color: #fca5a5; }
+    #statusText.success { border-color: var(--green);  color: #6ee7b7; }
+    #statusText.warn    { border-color: var(--amber);  color: #fde68a; }
+
+    /* ── Action cards ── */
+    .actions { display: flex; flex-direction: column; gap: 14px; width: 100%; }
+    .action-card {
+      display: flex; align-items: center; gap: 16px;
+      padding: 18px 20px; background: var(--card);
+      border: 2px solid var(--border); border-radius: 18px;
+      cursor: pointer; transition: all .22s; user-select: none;
+    }
+    .action-card:hover, .action-card:focus { border-color: var(--accent); box-shadow: var(--glow); outline: none; }
+    .action-card.active { border-color: var(--accent); background: rgba(99,102,241,.12); }
+    .action-icon { font-size: 2rem; flex-shrink: 0; }
+    .action-title { font-size: 1rem; font-weight: 700; }
+    .action-hint  { font-size: .8rem; color: var(--muted); margin-top: 2px; }
+
+    /* ── Compose panel ── */
+    .compose-panel { display: none; flex-direction: column; gap: 14px; background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 20px; width: 100%; }
+    .compose-panel.show { display: flex; }
+    .field-row { display: flex; flex-direction: column; gap: 6px; }
+    .field-row label { font-size: .75rem; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: .08em; }
+    .field-row input { padding: 10px 14px; background: var(--bg); border: 1px solid var(--border); border-radius: 10px; color: var(--text); font-size: .95rem; font-family: inherit; outline: none; }
+    .field-row input:focus { border-color: var(--accent); }
+    #draftBox { display: none; background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 16px; font-size: .9rem; line-height: 1.7; white-space: pre-wrap; }
+    #draftBox.show { display: block; }
+
+    /* ── Tone chips ── */
+    .tone-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+    .tchip { padding: 6px 14px; border-radius: 20px; border: 2px solid var(--border); background: transparent; color: var(--muted); font-size: .82rem; cursor: pointer; transition: all .2s; }
+    .tchip.sel, .tchip:hover { border-color: var(--accent); color: var(--accent); background: rgba(99,102,241,.12); }
+
+    /* ── Log ── */
+    #log { max-height: 180px; overflow-y: auto; padding: 12px 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; font-size: .82rem; color: var(--muted); }
+    #log::-webkit-scrollbar { width: 3px; }
+    #log::-webkit-scrollbar-thumb { background: var(--border); }
+    .log-u { color: var(--accent); margin-bottom: 4px; }
+    .log-b { color: var(--green);  margin-bottom: 4px; }
+    .log-e { color: var(--red);    margin-bottom: 4px; }
+
+    /* ── Sidebar ── */
+    .sidebar { width: 280px; flex-shrink: 0; display: flex; flex-direction: column; gap: 16px; }
+    .sidebar-title { font-size: .7rem; font-weight: 700; color: var(--muted); letter-spacing: .12em; text-transform: uppercase; margin-bottom: 4px; }
+    .help-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; font-size: .82rem; color: var(--muted); line-height: 1.8; }
+    .help-card strong { color: var(--accent); }
+
+    /* Key setup notice */
+    #keyNotice { display: none; background: rgba(245,158,11,.12); border: 1px solid var(--amber); border-radius: 14px; padding: 16px; font-size: .85rem; color: #fde68a; line-height: 1.7; }
+    #keyNotice.show { display: block; }
+    #keyNotice code { background: rgba(0,0,0,.4); padding: 2px 6px; border-radius: 4px; font-size: .8rem; }
+
+    @media (max-width: 680px) { .page { flex-direction: column; padding: 12px; } .sidebar { width: 100%; } }
+  </style>
+</head>
+<body>
+
+<nav>
+  <div class="nav-brand">✉️ VMail Voice Assistant</div>
+  <a href="/menu/" class="nav-back">← Menu</a>
+</nav>
+
+<div class="page">
+  <main style="flex:1; display:flex; flex-direction:column; gap:20px;">
+
+     API key notice (shown if key missing)
+    <div id="keyNotice">
+      ⚠️ <strong>OpenRouter API key not found.</strong><br>
+      Create a file called <code>openrouter_key.txt</code> next to <code>manage.py</code>,
+      paste your key inside it, then <strong>restart the server</strong>.<br>
+      Get a free key at <strong>openrouter.ai → API Keys</strong>.
+    </div>
+
+    <div class="voice-center">
+      <div class="orb-wrap" onclick="startListening()" title="Tap to speak">
+        <div class="orb" id="orb">🎙️</div>
+      </div>
+      <div class="orb-label" id="orbLabel">Tap to speak</div>
+      <div id="statusText">Welcome! Tap the microphone and say <strong>"summarise"</strong> or <strong>"compose"</strong>.</div>
+    </div>
+
+    <div class="actions">
+      <div class="action-card" id="cardSummarise" tabindex="0"
+           onclick="triggerSummarise()" onkeydown="if(event.key==='Enter')triggerSummarise()">
+        <div class="action-icon">📋</div>
+        <div>
+          <div class="action-title">Summarise Emails</div>
+          <div class="action-hint">Say "summarise" — I'll read your important emails aloud</div>
+        </div>
+      </div>
+      <div class="action-card" id="cardCompose" tabindex="0"
+           onclick="triggerCompose()" onkeydown="if(event.key==='Enter')triggerCompose()">
+        <div class="action-icon">✍️</div>
+        <div>
+          <div class="action-title">Compose Email</div>
+          <div class="action-hint">Say "compose" — I'll ask for details and write it for you</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Compose panel -->
+    <div class="compose-panel" id="composePanel">
+      <div class="field-row">
+        <label>To (recipient email)</label>
+        <input id="fTo"      type="email" placeholder="recipient@gmail.com" aria-label="Recipient email"/>
+      </div>
+      <div class="field-row">
+        <label>Subject</label>
+        <input id="fSubject" type="text"  placeholder="Subject" aria-label="Email subject"/>
+      </div>
+      <div>
+        <label style="font-size:.75rem;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.08em;">Tone</label>
+        <div class="tone-row">
+          <button class="tchip sel" onclick="setTone(this,'formal')"      >🎩 Formal</button>
+          <button class="tchip"     onclick="setTone(this,'casual')"      >😊 Casual</button>
+          <button class="tchip"     onclick="setTone(this,'friendly')"    >🤝 Friendly</button>
+          <button class="tchip"     onclick="setTone(this,'professional')">💼 Professional</button>
+        </div>
+      </div>
+      <div id="draftBox" aria-live="polite"></div>
+    </div>
+
+    <!-- Log -->
+    <div>
+      <div class="sidebar-title">Voice Transcript</div>
+      <div id="log" aria-live="polite">
+        <div class="log-b">🤖 Ready. Tap the mic and say "summarise" or "compose".</div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-title">Voice Commands</div>
+    <div class="help-card">
+      <strong>📋 Summarise</strong><br>Say <em>"summarise"</em><br><br>
+      <strong>✍️ Compose</strong><br>Say <em>"compose"</em><br>
+      I'll ask: who to send to → subject → details → tone<br><br>
+      <strong>✅ Send</strong><br>Say <em>"send"</em> after the draft is read<br><br>
+      <strong>🔧 Refine</strong><br>Say <em>"refine"</em> then what to change<br><br>
+      <strong>❌ Cancel</strong><br>Say <em>"cancel"</em> to start over<br><br>
+      <strong>🏠 Menu</strong><br>Say <em>"menu"</em> to go back
+    </div>
+    <div class="help-card" style="margin-top:4px;">
+      <strong style="color:var(--amber);">💡 Tips</strong><br>
+      • Speak clearly after the mic glows<br>
+      • All responses are read aloud<br>
+      • For email address, say it slowly<br>
+      • e.g. "john at gmail dot com"
+    </div>
+  </aside>
+</div>
+
+<script>
+/* ══════════════════════════════════════════
+   STATE
+══════════════════════════════════════════ */
+let mode         = 'idle';
+let currentDraft = '';
+let currentTone  = 'formal';
+let composeData  = { to: '', subject: '', context: '' };
+let stepHandler  = null;
+let isSpeaking   = false;
+
+const orb       = document.getElementById('orb');
+const orbLabel  = document.getElementById('orbLabel');
+const statusEl  = document.getElementById('statusText');
+const logEl     = document.getElementById('log');
+const compPanel = document.getElementById('composePanel');
+const draftBox  = document.getElementById('draftBox');
+
+/* ══════════════════════════════════════════
+   VOICE HELPERS
+══════════════════════════════════════════ */
+function speak(text, onDone) {
+  isSpeaking = true;
+  setOrb('speak', 'Speaking…');
+  const clean = text.replace(/\*\*/g,'').replace(/\*/g,'').replace(/#/g,'').trim();
+  logBot(clean.substring(0, 140) + (clean.length > 140 ? '…' : ''));
+  statusEl.className = '';
+  statusEl.textContent = clean;
+
+  if (typeof responsiveVoice !== 'undefined' && responsiveVoice.voiceSupport()) {
+    responsiveVoice.speak(clean, 'UK English Female', {
+      onend: () => { isSpeaking = false; setOrb('idle','Tap to speak'); if (onDone) onDone(); },
+      onerror: () => { isSpeaking = false; setOrb('idle','Tap to speak'); if (onDone) onDone(); }
+    });
+  } else {
+    // Fallback: just show text
+    setTimeout(() => { isSpeaking = false; setOrb('idle','Tap to speak'); if (onDone) onDone(); }, 2000);
+  }
+}
+
+function listenOnce(onResult) {
+  if (!('webkitSpeechRecognition' in window || 'SpeechRecognition' in window)) {
+    speak('Speech recognition is not supported. Please use Google Chrome.');
+    return;
+  }
+  const rec = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+  rec.lang = 'en-US'; rec.interimResults = false; rec.maxAlternatives = 1;
+  setOrb('listen', 'Listening…');
+
+  rec.onresult = e => {
+    const t = e.results[0][0].transcript.trim();
+    logUser(t);
+    setOrb('idle', 'Tap to speak');
+    onResult(t);
+  };
+  rec.onerror = err => {
+    setOrb('idle','Tap to speak');
+    if (err.error === 'no-speech') {
+      speak('I did not hear anything. Please tap and try again.');
+    }
+  };
+  rec.onspeechend = () => rec.stop();
+  rec.start();
+}
+
+/* ══════════════════════════════════════════
+   EMAIL ADDRESS FIXER
+   Handles voice speech like "john at gmail dot com"
+══════════════════════════════════════════ */
+function fixEmailAddress(raw) {
+  let s = raw.toLowerCase().trim();
+
+  // Common spoken patterns
+  s = s.replace(/\s*at the rate\s*/gi,  '@');
+  s = s.replace(/\s*at sign\s*/gi,      '@');
+  s = s.replace(/\s*\bat\b\s*/gi,       '@');   // "john AT gmail"
+  s = s.replace(/\s*dot com\b/gi,       '.com');
+  s = s.replace(/\s*dot in\b/gi,        '.in');
+  s = s.replace(/\s*dot org\b/gi,       '.org');
+  s = s.replace(/\s*dot net\b/gi,       '.net');
+  s = s.replace(/\s*dot\s*/gi,          '.');
+
+  // Remove all spaces
+  s = s.replace(/\s+/g, '');
+
+  // Fix doubled .com.com (voice SR bug)
+  s = s.replace(/\.com\.com$/i, '.com');
+  s = s.replace(/\.in\.in$/i,   '.in');
+
+  // If no @ present and it looks like gmail, add domain
+  if (!s.includes('@') && s.length > 3) {
+    if (s.includes('gmail')) {
+      const local = s.replace('gmail', '').replace(/\.$/, '');
+      s = local + '@gmail.com';
+    } else {
+      s = s + '@gmail.com';
+    }
+  }
+
+  // Final double-domain cleanup
+  s = s.replace(/@.*?@/, '@');           // multiple @ signs
+  s = s.replace(/(\.[a-z]{2,4})\1$/, '$1'); // .com.com etc.
+
+  return s;
+}
+
+/* ══════════════════════════════════════════
+   UI HELPERS
+══════════════════════════════════════════ */
+function setOrb(state, label) {
+  orb.className = 'orb ' + state;
+  orbLabel.textContent = label;
+}
+function setStatus(text, cls='') { statusEl.textContent = text; statusEl.className = cls; }
+function logUser(t) { addLog('🎙️ ' + t, 'log-u'); }
+function logBot(t)  { addLog('🤖 ' + t, 'log-b'); }
+function logErr(t)  { addLog('⚠️ ' + t, 'log-e'); }
+function addLog(text, cls) {
+  const d = document.createElement('div');
+  d.className = cls; d.textContent = text.substring(0, 200);
+  logEl.appendChild(d); logEl.scrollTop = logEl.scrollHeight;
+}
+function setTone(el, t) {
+  document.querySelectorAll('.tchip').forEach(c => c.classList.remove('sel'));
+  el.classList.add('sel'); currentTone = t;
+}
+function highlightTone(idx) {
+  document.querySelectorAll('.tchip').forEach((c, i) => c.classList.toggle('sel', i === idx));
+}
+
+/* ══════════════════════════════════════════
+   MAIN TAP HANDLER
+══════════════════════════════════════════ */
+function startListening() {
+  if (isSpeaking) { responsiveVoice.cancel(); isSpeaking = false; setOrb('idle','Tap to speak'); }
+  if (mode === 'idle') {
+    listenOnce(handleTopLevel);
+  } else if (stepHandler) {
+    listenOnce(stepHandler);
+  }
+}
+
+function handleTopLevel(text) {
+  const t = text.toLowerCase();
+  if (t.includes('summar'))                                  triggerSummarise();
+  else if (t.includes('compos') || t.includes('write') || t.includes('new email')) triggerCompose();
+  else if (t.includes('menu')  || t.includes('back'))       speak('Going back to the menu.', () => window.location.href = '/menu/');
+  else speak('I did not understand. Say "summarise" to hear your emails, or "compose" to write one.', () => { mode = 'idle'; });
+}
+
+/* ══════════════════════════════════════════
+   SUMMARISE FLOW
+══════════════════════════════════════════ */
+function triggerSummarise() {
+  document.getElementById('cardSummarise').classList.add('active');
+  document.getElementById('cardCompose').classList.remove('active');
+  compPanel.classList.remove('show');
+  mode = 'summarise';
+  setOrb('loading', 'Fetching…');
+  setStatus('Fetching your emails, please wait…');
+
+  apiFetch({ action: 'summarise' }).then(r => r.json()).then(data => {
+    if (data.error) {
+      document.getElementById('keyNotice').classList.add('show');
+      logErr(data.speak || data.reply);
+      speak(data.speak || data.reply, () => { mode = 'idle'; });
+    } else {
+      document.getElementById('keyNotice').classList.remove('show');
+      speak(data.speak || data.reply, () => {
+        mode = 'idle';
+        speak('Say "compose" to write an email, or tap the microphone for another command.');
+      });
+    }
+  }).catch(() => {
+    speak('Sorry, there was a network error fetching your emails.', () => { mode = 'idle'; });
+  });
+}
+
+/* ══════════════════════════════════════════
+   COMPOSE FLOW  (fully voice-guided)
+══════════════════════════════════════════ */
+function triggerCompose() {
+  document.getElementById('cardCompose').classList.add('active');
+  document.getElementById('cardSummarise').classList.remove('active');
+  compPanel.classList.add('show');
+  draftBox.classList.remove('show');
+  composeData  = { to: '', subject: '', context: '' };
+  currentDraft = '';
+  document.getElementById('fTo').value      = '';
+  document.getElementById('fSubject').value = '';
+  askRecipient();
+}
+
+function askRecipient() {
+  mode = 'compose_to';
+  const msg = 'Who do you want to send the email to? Please say the recipient\'s email address slowly. For example: john at gmail dot com.';
+  speak(msg, () => { stepHandler = receiveRecipient; listenOnce(receiveRecipient); });
+}
+
+function receiveRecipient(text) {
+  const email = fixEmailAddress(text);
+  composeData.to = email;
+  document.getElementById('fTo').value = email;
+  const msg = `Got it. The email will go to ${email}. Now what is the subject of the email?`;
+  speak(msg, () => { stepHandler = receiveSubject; listenOnce(receiveSubject); });
+}
+
+function receiveSubject(text) {
+  composeData.subject = text;
+  document.getElementById('fSubject').value = text;
+  const msg = `Subject set to: ${text}. Now tell me what the email should say. Give me details, or say skip if you have nothing to add.`;
+  speak(msg, () => { stepHandler = receiveContext; listenOnce(receiveContext); });
+}
+
+function receiveContext(text) {
+  composeData.context = text.toLowerCase() === 'skip' ? '' : text;
+  askTone();
+}
+
+function askTone() {
+  mode = 'compose_tone';
+  const msg = 'What tone do you want? Say formal, casual, friendly, or professional.';
+  speak(msg, () => { stepHandler = receiveTone; listenOnce(receiveTone); });
+}
+
+function receiveTone(text) {
+  const t = text.toLowerCase();
+  if      (t.includes('formal'))     { currentTone = 'formal';       highlightTone(0); }
+  else if (t.includes('casual'))     { currentTone = 'casual';       highlightTone(1); }
+  else if (t.includes('friend'))     { currentTone = 'friendly';     highlightTone(2); }
+  else if (t.includes('profession')) { currentTone = 'professional'; highlightTone(3); }
+  else                               { currentTone = 'formal';       highlightTone(0); }
+
+  setOrb('loading', 'Generating…');
+  speak(`Okay, I will use a ${currentTone} tone. Generating your email now, please wait.`, generateDraft);
+}
+
+async function generateDraft() {
+  mode = 'compose_confirm';
+  stepHandler = null;
+  try {
+    const res  = await apiFetch({
+      action: 'compose_generate', tone: currentTone,
+      subject: composeData.subject, recipient: composeData.to, context: composeData.context
+    });
+    const data = await res.json();
+    if (data.error) {
+      document.getElementById('keyNotice').classList.add('show');
+      speak(data.speak || data.reply, () => { mode = 'idle'; });
+      return;
+    }
+    currentDraft = data.draft || data.reply;
+    draftBox.textContent = currentDraft;
+    draftBox.classList.add('show');
+    const prompt = data.speak || `Here is the draft. ${currentDraft}. Say send, refine, or cancel.`;
+    speak(prompt, askConfirmation);
+  } catch(e) {
+    speak('Sorry, I could not generate the email. Please try again.', () => { mode = 'idle'; });
+  }
+}
+
+function askConfirmation() {
+  const msg = 'Say send to send this email, refine to make changes, or cancel to start over.';
+  speak(msg, () => { stepHandler = receiveConfirmation; listenOnce(receiveConfirmation); });
+}
+
+function receiveConfirmation(text) {
+  const t = text.toLowerCase();
+  if      (t.includes('send') || t.includes('yes'))   sendDraft();
+  else if (t.includes('refin') || t.includes('change')) askRefinement();
+  else if (t.includes('cancel') || t.includes('no') || t.includes('stop'))
+    speak('Cancelled. Say compose to start again.', () => { mode = 'idle'; stepHandler = null; });
+  else
+    speak('I did not understand. Say send, refine, or cancel.',
+      () => { stepHandler = receiveConfirmation; listenOnce(receiveConfirmation); });
+}
+
+function askRefinement() {
+  mode = 'compose_refine';
+  const msg = 'Tell me what you want to change in the email.';
+  speak(msg, () => { stepHandler = receiveRefinement; listenOnce(receiveRefinement); });
+}
+
+async function receiveRefinement(feedback) {
+  stepHandler = null;
+  setOrb('loading', 'Refining…');
+  speak('Refining your email now, please wait.', async () => {
+    try {
+      const res  = await apiFetch({ action: 'compose_refine', original: currentDraft, feedback, tone: currentTone });
+      const data = await res.json();
+      if (data.error) { speak(data.speak || data.reply, askConfirmation); return; }
+      currentDraft = data.draft || data.reply;
+      draftBox.textContent = currentDraft;
+      speak(data.speak || `Here is the updated email. ${currentDraft}.`, askConfirmation);
+    } catch(e) {
+      speak('Refinement failed. Please try again.', askConfirmation);
+    }
+  });
+}
+
+async function sendDraft() {
+  stepHandler = null;
+  setOrb('loading', 'Sending…');
+  speak('Sending your email now.', async () => {
+    try {
+      const res  = await apiFetch({
+        action: 'compose_send', recipient: composeData.to,
+        subject: composeData.subject, body: currentDraft
+      });
+      const data = await res.json();
+      setStatus(data.speak || data.reply, data.sent ? 'success' : 'error');
+      speak(data.speak || data.reply, () => {
+        mode = 'idle'; stepHandler = null;
+        if (data.sent) {
+          compPanel.classList.remove('show');
+          draftBox.classList.remove('show');
+          document.getElementById('cardCompose').classList.remove('active');
+        }
+      });
+    } catch(e) {
+      speak('Sorry, I could not send the email. Please try again.', () => { mode = 'idle'; });
+    }
+  });
+}
+
+/* ══════════════════════════════════════════
+   FETCH HELPER
+══════════════════════════════════════════ */
+function apiFetch(body) {
+  return fetch('/chatbot/api/', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCookie('csrftoken') },
+    body: JSON.stringify(body)
+  });
+}
+function getCookie(name) {
+  const m = document.cookie.match('(^|;) ?' + name + '=([^;]*)(;|$)');
+  return m ? m[2] : '';
+}
+
+/* ══════════════════════════════════════════
+   BOOT
+══════════════════════════════════════════ */
+window.onload = () => {
+  const greet = () => speak(
+    'Welcome to V Mail voice assistant. ' +
+    'Tap the microphone and say summarise to hear your important emails, ' +
+    'or say compose to write a new email.'
+  );
+  setTimeout(greet, typeof responsiveVoice !== 'undefined' ? 800 : 2500);
+};
+</script>
+</body>
+</html> 
+

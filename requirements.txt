@@ -1,0 +1,55 @@
+# Core Django
+Django==3.2
+asgiref==3.8.1
+sqlparse==0.5.3
+
+# Google Gmail API
+google-api-core==2.24.1
+google-api-python-client==2.163.0
+google-auth==2.38.0
+google-auth-httplib2==0.2.0
+google-auth-oauthlib==1.2.1
+googleapis-common-protos==1.69.1
+httplib2==0.22.0
+oauthlib==3.2.2
+requests-oauthlib==2.0.0
+uritemplate==4.1.1
+
+# TTS / Audio
+gTTS==2.5.4
+pygame==2.6.1
+
+# Speech Recognition
+SpeechRecognition==3.14.1
+
+# Networking
+requests==2.32.3
+certifi==2025.1.31
+charset-normalizer==3.4.1
+idna==3.10
+urllib3==2.3.0
+
+# Utilities
+beautifulsoup4==4.13.3
+cachetools==5.5.2
+packaging==24.2
+proto-plus==1.26.0
+protobuf==5.29.3
+pyasn1==0.6.1
+pyasn1_modules==0.4.1
+pyparsing==3.2.1
+rsa==4.9
+setuptools==75.8.0
+six==1.17.0
+soupsieve==2.6
+typing_extensions==4.12.2
+tzdata==2024.2
+pytz==2024.2
+
+# Windows-only (comment out on Linux/Mac)
+# PyAudio==0.2.14
+# pypiwin32==223
+# pywin32==308
+# colorama==0.4.6
+# comtypes==1.4.10
+# pyttsx3==2.98
